@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>로그인 / 회원가입</title>
+    <style>
+        body { font-family: Arial; padding:20px; background:#f2f2f2; }
+        input, button { margin:5px; padding:5px; }
+    </style>
+</head>
+<body>
+    <h1>로그인</h1>
+    <input id="login_username" placeholder="아이디">
+    <input id="login_password" type="password" placeholder="비밀번호">
+    <button onclick="login()">로그인</button>
+
+    <h1>회원가입</h1>
+    <input id="reg_username" placeholder="아이디">
+    <input id="reg_password" type="password" placeholder="비밀번호">
+    <button onclick="register()">회원가입</button>
+
+    <script>
+        async function login() {
+            const username = document.getElementById("login_username").value;
+            const password = document.getElementById("login_password").value;
+            const res = await fetch("/login", {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({username, password})
+            });
+            const data = await res.json();
+            if(data.status==="success") location.href="/";
+            else alert(data.msg);
+        }
+
+        async function register() {
+            const username = document.getElementById("reg_username").value;
+            const password = document.getElementById("reg_password").value;
+            const res = await fetch("/register", {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({username, password})
+            });
+            const data = await res.json();
+            if(data.status==="success") alert("회원가입 성공!");
+            else alert(data.msg);
+        }
+    </script>
+</body>
+</html>
