@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>파티 매칭</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background:#f2f2f2; }
+        input, button { margin:5px; padding:5px; }
+        .party-card { border:1px solid #ccc; padding:10px; margin:10px 0; background:white; border-radius:5px; }
+        .applications { margin-top:5px; padding-left:20px; }
+        .pending { color:orange; }
+        .accepted { color:green; }
+        .rejected { color:red; }
+    </style>
+</head>
+<body>
+    <h1>파티 매칭 사이트</h1>
+    <div>안녕하세요, {{ username }}님 <button onclick="logout()">로그아웃</button></div>
+
+    <h2>새 파티 만들기</h2>
+    <input id="title" placeholder="파티 제목">
+    <input id="max_players" type="number" placeholder="최대 인원">
+    <button onclick="createParty()">생성</button>
+
+    <h2>파티 목록</h2>
+    <div id="party-list"></div>
+
+    <h2>파티 참가 신청</h2>
+    <input id="apply_party_id" type="number" placeholder="신청할 파티 ID">
+    <button onclick="applyParty()">신청</button>
+
+    <script>
+        async function loadParties() {
+            const res = await fetch("/list_party");
+            const parties = await res.json();
+            const container = document.getElementById("party-list");
+            container.innerHTML = "";
+            parties.forEach(p => {
+                const card = document.createElement("div");
+                card.className = "party-card";
+                card.innerHTML = `<strong>ID: ${p.id} | ${p.title} (${p.max_players}명) | 생성자: ${p.owner}</strong>
+                                  <div id="applications-${p.id}" class="applications"></div>
+                                  <button onclick="loadApplications(${p.id})">신청자 보기</button>`;
+                container.appendChild(card);
+            });
+        }
+
+        async function createParty() {
+            const title = document.getElementById("title").value;
+            const max_players = document.getElementById("max_players").value;
+            if(!title || !max_players) { alert("제목과 최대 인원을 입력하세요"); return; }
+            await fetch("/create_party", {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({title, max_players})
+            });
+            loadParties();
+        }
+
+        async function applyParty() {
+            const party_id = document.getElementById("apply_party_id").value;
+            if(!party_id) { alert("신청할 파티 ID 입력"); return; }
+            const res = await fetch("/apply_party", {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({party_id})
+            });
+            const data = await res.json();
+            if(data.status==="success") alert("신청 완료!");
+            else alert(data.msg);
+        }
+
+        async function loadApplications(party_id) {
+            const res = await fetch(`/applications/${party_id}`);
+            const apps = await res.json();
+            const container = document.getElementById(`applications-${party_id}`);
+            container.innerHTML = apps.map(a =>
+                `<div class="${a.status}">
+                    ${a.user_name} - ${a.status} 
+                    ${a.status==='pending' ? 
+                        `<button onclick="decide(${a.id}, 'accepted', ${party_id})">수락</button>
+                         <button onclick="decide(${a.id}, 'rejected', ${party_id})">거절</button>` : ''}
+                </div>`
+            ).join("");
+        }
+
+        async function decide(app_id, status, party_id) {
+            await fetch(`/applications/${app_id}/decide`, {
+                method:"POST",
+                headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({status})
+            });
+            loadApplications(party_id);
+        }
+
+        async function logout() {
+            await fetch("/logout");
+            location.href="/login_page";
+        }
+
+        loadParties();
+    </script>
+</body>
+</html>
